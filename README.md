@@ -55,6 +55,17 @@ app/src/main/java/com/studyshelf/app/
 
 ---
 
+## Quick Install (APK via ADB)
+
+Want to install StudyShelf without building the project? Download the prebuilt APK from the [latest GitHub Release](https://github.com/carlosbarreto55/study-shelf/releases/latest) and install it with `adb` (requires Android 8.0+ / API 26+):
+
+```bash
+curl -L -o StudyShelf-v1.0.0.apk https://github.com/carlosbarreto55/study-shelf/releases/latest/download/StudyShelf-v1.0.0.apk
+adb install StudyShelf-v1.0.0.apk
+```
+
+---
+
 ## Getting Started
 
 ### Prerequisites
