@@ -20,7 +20,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -45,28 +48,54 @@ class DashboardViewModel @Inject constructor(
     private val selectedDateFlow = MutableStateFlow(currentState.selectedDate)
     private val weekStartFlow = MutableStateFlow(currentState.weekStartDate)
     private val summaryPeriodFlow = MutableStateFlow(SummaryPeriod.DAY)
+    private val activePlanIdFlow = studyRepository.observeActivePlan()
+        .map { it?.id }
+        .distinctUntilChanged()
     private var timerTickerJob: Job? = null
 
     init {
+        observePlans()
         observeCoreData()
         observeSelectedDateData()
         observeWeekIndicators()
         observeSummaryAnalytics()
     }
 
-    private fun observeCoreData() {
+    private fun observePlans() {
         viewModelScope.launch {
             combine(
-                studyRepository.observePlan(),
-                studyRepository.observeSubjects(),
-                studyRepository.observeAllGoals(),
-                studyRepository.observePendingGoals(),
-            ) { plan, subjects, allGoals, pendingGoals ->
-                CoreSnapshot(plan, subjects, allGoals, pendingGoals)
+                studyRepository.observePlans(),
+                studyRepository.observeActivePlan(),
+            ) { plans, activePlan ->
+                plans to activePlan
+            }.collect { (plans, activePlan) ->
+                updateState {
+                    copy(
+                        plans = plans,
+                        plan = activePlan,
+                    )
+                }
+            }
+        }
+    }
+
+    private fun observeCoreData() {
+        viewModelScope.launch {
+            activePlanIdFlow.flatMapLatest { planId ->
+                if (planId == null) {
+                    flowOf(CoreSnapshot(emptyList(), emptyList(), emptyList()))
+                } else {
+                    combine(
+                        studyRepository.observeSubjects(planId),
+                        studyRepository.observeAllGoals(planId),
+                        studyRepository.observePendingGoals(planId),
+                    ) { subjects, allGoals, pendingGoals ->
+                        CoreSnapshot(subjects, allGoals, pendingGoals)
+                    }
+                }
             }.collect { snap ->
                 updateState {
                     copy(
-                        plan = snap.plan,
                         subjects = snap.subjects,
                         pendingGoals = snap.pendingGoals,
                         totalGoalsCount = snap.allGoals.size,
@@ -79,117 +108,197 @@ class DashboardViewModel @Inject constructor(
 
     private fun observeSelectedDateData() {
         viewModelScope.launch {
-            selectedDateFlow.flatMapLatest { date ->
-                combine(
-                    studyRepository.observeGoalsForDate(date),
-                    studyRepository.observeDailyTargetMinutes(date),
-                    studyRepository.observeSessionsForDate(date),
-                ) { goals, targetMinutes, sessions ->
-                    Triple(goals, targetMinutes, sessions.sumOf { it.durationSeconds })
-                }
-            }.collect { (goals, targetMinutes, studiedSeconds) ->
-                updateState {
-                    copy(
-                        scheduledGoalsForSelectedDate = goals,
-                        dailyTargetMinutes = targetMinutes,
-                        studiedSelectedDateSeconds = studiedSeconds,
-                    )
-                }
-            }
-        }
-    }
-
-    private fun observeWeekIndicators() {
-        viewModelScope.launch {
-            weekStartFlow.flatMapLatest { weekStart ->
-                studyRepository.observeScheduledDatesInRange(
-                    start = weekStart,
-                    end = weekStart.plusDays(6),
-                )
-            }.collect { dates ->
-                updateState { copy(datesWithGoalsInWeek = dates) }
-            }
-        }
-    }
-
-    private fun observeSummaryAnalytics() {
-        viewModelScope.launch {
-            combine(selectedDateFlow, summaryPeriodFlow) { date, period -> date to period }
-                .flatMapLatest { (date, period) ->
-                    val sessionsFlow = when (period) {
-                        SummaryPeriod.DAY -> studyRepository.observeSessionsForDate(date)
-                        SummaryPeriod.WEEK -> {
-                            val start = sundayOfWeek(date)
-                            studyRepository.observeSessionsInRange(start, start.plusDays(6))
+            combine(activePlanIdFlow, selectedDateFlow) { planId, date -> planId to date }
+                .flatMapLatest { (planId, date) ->
+                    if (planId == null) {
+                        flowOf(Triple(emptyList(), StudyPlan.DEFAULT_DAILY_TARGET_MINUTES, 0L))
+                    } else {
+                        combine(
+                            studyRepository.observeGoalsForDate(planId, date),
+                            studyRepository.observeDailyTargetMinutes(planId, date),
+                            studyRepository.observeSessionsForDate(planId, date),
+                        ) { goals, targetMinutes, sessions ->
+                            Triple(goals, targetMinutes, sessions.sumOf { it.durationSeconds })
                         }
-                        SummaryPeriod.ALL_PLAN -> studyRepository.observeAllSessions()
                     }
-                    val questionsFlow = when (period) {
-                        SummaryPeriod.DAY -> studyRepository.observeQuestionLogsForDate(date)
-                        SummaryPeriod.WEEK -> {
-                            val start = sundayOfWeek(date)
-                            studyRepository.observeQuestionLogsInRange(start, start.plusDays(6))
-                        }
-                        SummaryPeriod.ALL_PLAN -> studyRepository.observeAllQuestionLogs()
-                    }
-                    combine(
-                        sessionsFlow,
-                        questionsFlow,
-                        studyRepository.observeSubjects(),
-                    ) { sessions, questions, subjects ->
-                        Triple(sessions, questions, subjects)
-                    }
-                }
-                .collect { (sessions, questions, subjects) ->
-                    val subjectById = subjects.associateBy { it.id }
-                    val slices = sessions
-                        .groupBy { it.subjectId }
-                        .mapNotNull { (subjectId, subjectSessions) ->
-                            val subject = subjectById[subjectId] ?: return@mapNotNull null
-                            val seconds = subjectSessions.sumOf { it.durationSeconds }
-                            if (seconds > 0L) SubjectTimeSlice(subject, seconds) else null
-                        }
-                        .sortedByDescending { it.durationSeconds }
-
-                    val questionSummary = QuestionSummary(
-                        totalCount = questions.sumOf { it.totalCount },
-                        correctCount = questions.sumOf { it.correctCount },
-                        wrongCount = questions.sumOf { it.wrongCount },
-                    )
-
-                    val questionBreakdown = questions
-                        .groupBy { it.subjectId }
-                        .map { (subjectId, logs) ->
-                            val subject = subjectId?.let { subjectById[it] }
-                            SubjectQuestionBreakdown(
-                                subjectName = subject?.name ?: "Geral",
-                                accentColorHex = subject?.accentColorHex ?: 0xFF9E2A5B,
-                                totalCount = logs.sumOf { it.totalCount },
-                                correctCount = logs.sumOf { it.correctCount },
-                                wrongCount = logs.sumOf { it.wrongCount },
-                            )
-                        }
-                        .filter { it.totalCount > 0 }
-                        .sortedByDescending { it.totalCount }
-
+                }.collect { (goals, targetMinutes, studiedSeconds) ->
                     updateState {
                         copy(
-                            subjectTimeSlices = slices,
-                            summaryTotalStudySeconds = slices.sumOf { it.durationSeconds },
-                            questionSummary = questionSummary,
-                            questionBreakdownBySubject = questionBreakdown,
+                            scheduledGoalsForSelectedDate = goals,
+                            dailyTargetMinutes = targetMinutes,
+                            studiedSelectedDateSeconds = studiedSeconds,
                         )
                     }
                 }
         }
     }
 
+    private fun observeWeekIndicators() {
+        viewModelScope.launch {
+            combine(activePlanIdFlow, weekStartFlow) { planId, weekStart -> planId to weekStart }
+                .flatMapLatest { (planId, weekStart) ->
+                    if (planId == null) {
+                        flowOf(emptySet())
+                    } else {
+                        studyRepository.observeScheduledDatesInRange(
+                            planId = planId,
+                            start = weekStart,
+                            end = weekStart.plusDays(6),
+                        )
+                    }
+                }.collect { dates ->
+                    updateState { copy(datesWithGoalsInWeek = dates) }
+                }
+        }
+    }
+
+    private fun observeSummaryAnalytics() {
+        viewModelScope.launch {
+            combine(
+                activePlanIdFlow,
+                selectedDateFlow,
+                summaryPeriodFlow,
+            ) { planId, date, period ->
+                Triple(planId, date, period)
+            }.flatMapLatest { (planId, date, period) ->
+                if (planId == null) {
+                    flowOf(Triple(emptyList(), emptyList(), emptyList()))
+                } else {
+                    val sessionsFlow = when (period) {
+                        SummaryPeriod.DAY -> studyRepository.observeSessionsForDate(planId, date)
+                        SummaryPeriod.WEEK -> {
+                            val start = sundayOfWeek(date)
+                            studyRepository.observeSessionsInRange(planId, start, start.plusDays(6))
+                        }
+                        SummaryPeriod.ALL_PLAN -> studyRepository.observeAllSessions(planId)
+                    }
+                    val questionsFlow = when (period) {
+                        SummaryPeriod.DAY -> studyRepository.observeQuestionLogsForDate(planId, date)
+                        SummaryPeriod.WEEK -> {
+                            val start = sundayOfWeek(date)
+                            studyRepository.observeQuestionLogsInRange(planId, start, start.plusDays(6))
+                        }
+                        SummaryPeriod.ALL_PLAN -> studyRepository.observeAllQuestionLogs(planId)
+                    }
+                    combine(
+                        sessionsFlow,
+                        questionsFlow,
+                        studyRepository.observeSubjects(planId),
+                    ) { sessions, questions, subjects ->
+                        Triple(sessions, questions, subjects)
+                    }
+                }
+            }.collect { (sessions, questions, subjects) ->
+                val subjectById = subjects.associateBy { it.id }
+                val durationBySubjectId = sessions
+                    .groupBy { it.subjectId }
+                    .mapValues { (_, list) -> list.sumOf { it.durationSeconds } }
+                val questionsBySubjectId = questions
+                    .filter { it.subjectId != null }
+                    .groupBy { it.subjectId!! }
+                    .mapValues { (_, list) ->
+                        QuestionSummary(
+                            totalCount = list.sumOf { it.totalCount },
+                            correctCount = list.sumOf { it.correctCount },
+                            wrongCount = list.sumOf { it.wrongCount },
+                        )
+                    }
+
+                val relevantSubjectIds = durationBySubjectId.keys + questionsBySubjectId.keys
+                val slices = relevantSubjectIds
+                    .mapNotNull { subjectId ->
+                        val subject = subjectById[subjectId] ?: return@mapNotNull null
+                        val seconds = durationBySubjectId[subjectId] ?: 0L
+                        val subjectQuestions = questionsBySubjectId[subjectId] ?: QuestionSummary()
+                        if (seconds > 0L || subjectQuestions.totalCount > 0) {
+                            SubjectTimeSlice(
+                                subject = subject,
+                                durationSeconds = seconds,
+                                questionSummary = subjectQuestions,
+                            )
+                        } else {
+                            null
+                        }
+                    }
+                    .sortedWith(
+                        compareByDescending<SubjectTimeSlice> { it.durationSeconds }
+                            .thenByDescending { it.questionSummary.totalCount }
+                            .thenBy { it.subject.name.lowercase() }
+                    )
+
+                val questionSummary = QuestionSummary(
+                    totalCount = questions.sumOf { it.totalCount },
+                    correctCount = questions.sumOf { it.correctCount },
+                    wrongCount = questions.sumOf { it.wrongCount },
+                )
+
+                val questionBreakdown = questions
+                    .groupBy { it.subjectId }
+                    .map { (subjectId, logs) ->
+                        val subject = subjectId?.let { subjectById[it] }
+                        SubjectQuestionBreakdown(
+                            subjectName = subject?.name ?: "Geral",
+                            accentColorHex = subject?.accentColorHex ?: 0xFF9E2A5B,
+                            totalCount = logs.sumOf { it.totalCount },
+                            correctCount = logs.sumOf { it.correctCount },
+                            wrongCount = logs.sumOf { it.wrongCount },
+                        )
+                    }
+                    .filter { it.totalCount > 0 }
+                    .sortedByDescending { it.totalCount }
+
+                updateState {
+                    copy(
+                        subjectTimeSlices = slices,
+                        summaryTotalStudySeconds = slices.sumOf { it.durationSeconds },
+                        questionSummary = questionSummary,
+                        questionBreakdownBySubject = questionBreakdown,
+                    )
+                }
+            }
+        }
+    }
+
     override fun onIntent(intent: DashboardIntent) {
         when (intent) {
+            DashboardIntent.RefreshCurrentDate -> refreshCurrentDate()
+            DashboardIntent.JumpToToday -> jumpToToday()
             is DashboardIntent.SelectDate -> selectDate(intent.date)
             DashboardIntent.PreviousWeek -> shiftWeek(-7)
             DashboardIntent.NextWeek -> shiftWeek(7)
             is DashboardIntent.AdjustDailyTarget -> adjustDailyTarget(intent.deltaMinutes)
+
+            DashboardIntent.OpenPlansDialog -> updateState { copy(showPlansDialog = true) }
+            DashboardIntent.DismissPlansDialog -> updateState { copy(showPlansDialog = false) }
+            is DashboardIntent.SelectPlan -> selectPlan(intent.planId)
+            is DashboardIntent.OpenEditPlanDialog -> openEditPlanDialog(intent.plan)
+            is DashboardIntent.UpdatePlanEditorTitle -> updatePlanEditor {
+                copy(title = intent.value, error = null)
+            }
+            is DashboardIntent.UpdatePlanEditorSubtitle -> updatePlanEditor {
+                copy(subtitle = intent.value)
+            }
+            is DashboardIntent.TogglePlanEditorHasExamDate -> updatePlanEditor {
+                copy(hasExamDate = intent.enabled, error = null)
+            }
+            is DashboardIntent.SelectPlanEditorExamDate -> updatePlanEditor {
+                copy(examDate = intent.date, hasExamDate = true, error = null)
+            }
+            is DashboardIntent.AdjustPlanEditorDailyTarget -> updatePlanEditor {
+                val updated = (defaultDailyTargetMinutes + intent.deltaMinutes).coerceIn(30, 16 * 60)
+                copy(defaultDailyTargetMinutes = updated, error = null)
+            }
+            is DashboardIntent.TogglePlanEditorDayOfWeek -> updatePlanEditor {
+                val updated = if (intent.day in selectedDaysOfWeek) {
+                    selectedDaysOfWeek - intent.day
+                } else {
+                    selectedDaysOfWeek + intent.day
+                }
+                copy(selectedDaysOfWeek = updated, error = null)
+            }
+            DashboardIntent.SavePlanEditor -> savePlanEditor()
+            DashboardIntent.DismissPlanEditor -> updateState { copy(planEditorDialog = null) }
+            is DashboardIntent.DeletePlan -> deletePlan(intent.planId)
 
             is DashboardIntent.StartSession -> startSession(intent.goalWithSubject)
             DashboardIntent.TogglePauseSession -> togglePauseSession()
@@ -283,12 +392,50 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    private fun refreshCurrentDate() {
+        val latestToday = timeProvider.today()
+        val previousToday = currentState.today
+        if (latestToday == previousToday) return
+
+        val wasViewingOldToday = currentState.selectedDate == previousToday
+        if (wasViewingOldToday) {
+            val newWeekStart = sundayOfWeek(latestToday)
+            selectedDateFlow.value = latestToday
+            weekStartFlow.value = newWeekStart
+            updateState {
+                copy(
+                    today = latestToday,
+                    selectedDate = latestToday,
+                    weekStartDate = newWeekStart,
+                )
+            }
+        } else {
+            updateState { copy(today = latestToday) }
+        }
+    }
+
+    private fun jumpToToday() {
+        val latestToday = timeProvider.today()
+        val newWeekStart = sundayOfWeek(latestToday)
+        selectedDateFlow.value = latestToday
+        weekStartFlow.value = newWeekStart
+        updateState {
+            copy(
+                today = latestToday,
+                selectedDate = latestToday,
+                weekStartDate = newWeekStart,
+            )
+        }
+    }
+
     private fun selectDate(date: LocalDate) {
+        val latestToday = timeProvider.today()
         val newWeekStart = sundayOfWeek(date)
         selectedDateFlow.value = date
         weekStartFlow.value = newWeekStart
         updateState {
             copy(
+                today = latestToday,
                 selectedDate = date,
                 weekStartDate = newWeekStart,
             )
@@ -301,10 +448,90 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun adjustDailyTarget(deltaMinutes: Int) {
+        val planId = currentState.plan?.id ?: return
         val date = currentState.selectedDate
         val updated = (currentState.dailyTargetMinutes + deltaMinutes).coerceIn(30, 16 * 60)
         viewModelScope.launch {
-            studyRepository.setDailyTargetMinutes(date, updated)
+            studyRepository.setDailyTargetMinutes(planId, date, updated)
+        }
+    }
+
+    private fun selectPlan(planId: Long) {
+        if (currentState.plan?.id == planId) {
+            updateState { copy(showPlansDialog = false) }
+            return
+        }
+        if (currentState.activeSession != null) {
+            emitEffect(DashboardEffect.ShowMessage("Finalize ou descarte a sessão atual antes de trocar de plano."))
+            return
+        }
+        viewModelScope.launch {
+            studyRepository.setActivePlan(planId)
+            updateState { copy(showPlansDialog = false) }
+        }
+    }
+
+    private fun openEditPlanDialog(plan: StudyPlan) {
+        val today = timeProvider.today()
+        updateState {
+            copy(
+                showPlansDialog = false,
+                planEditorDialog = PlanEditorDialogState(
+                    editingPlanId = plan.id,
+                    title = plan.title,
+                    subtitle = plan.subtitle,
+                    hasExamDate = plan.examDate != null,
+                    examDate = plan.examDate ?: today.plusDays(60),
+                    defaultDailyTargetMinutes = plan.defaultDailyTargetMinutes,
+                    selectedDaysOfWeek = plan.studyDaysOfWeek,
+                    isActive = plan.isActive,
+                ),
+            )
+        }
+    }
+
+    private fun savePlanEditor() {
+        val dialog = currentState.planEditorDialog ?: return
+        val trimmedTitle = dialog.title.trim()
+        if (trimmedTitle.isEmpty()) {
+            updatePlanEditor { copy(error = "Dê um nome para o plano de estudos.") }
+            return
+        }
+        if (dialog.selectedDaysOfWeek.isEmpty()) {
+            updatePlanEditor { copy(error = "Selecione pelo menos um dia da semana.") }
+            return
+        }
+
+        viewModelScope.launch {
+            studyRepository.updatePlan(
+                StudyPlan(
+                    id = dialog.editingPlanId,
+                    title = trimmedTitle,
+                    subtitle = dialog.subtitle.trim(),
+                    examDate = if (dialog.hasExamDate) dialog.examDate else null,
+                    defaultDailyTargetMinutes = dialog.defaultDailyTargetMinutes,
+                    studyDaysOfWeek = dialog.selectedDaysOfWeek,
+                    onboardingCompleted = true,
+                    isActive = dialog.isActive,
+                )
+            )
+            updateState { copy(planEditorDialog = null) }
+            emitEffect(DashboardEffect.ShowMessage("Plano atualizado."))
+        }
+    }
+
+    private fun deletePlan(planId: Long) {
+        if (currentState.plans.size <= 1) {
+            emitEffect(DashboardEffect.ShowMessage("Você precisa manter pelo menos um plano de estudos."))
+            return
+        }
+        if (currentState.activeSession != null && currentState.plan?.id == planId) {
+            emitEffect(DashboardEffect.ShowMessage("Finalize ou descarte a sessão atual antes de excluir este plano."))
+            return
+        }
+        viewModelScope.launch {
+            studyRepository.deletePlan(planId)
+            emitEffect(DashboardEffect.ShowMessage("Plano removido."))
         }
     }
 
@@ -401,6 +628,9 @@ class DashboardViewModel @Inject constructor(
     private fun confirmFinishSession() {
         val dialog = currentState.finishSessionDialog ?: return
         val active = currentState.activeSession ?: return
+        val planId = dialog.goalWithSubject.goal.planId.takeIf { it > 0L }
+            ?: currentState.plan?.id
+            ?: return
 
         val correctCount = dialog.correctQuestionsInput.toIntOrNull() ?: 0
         val wrongCount = dialog.wrongQuestionsInput.toIntOrNull() ?: 0
@@ -420,6 +650,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             studyRepository.recordSession(
                 StudySession(
+                    planId = planId,
                     goalId = dialog.goalWithSubject.goal.id,
                     subjectId = dialog.goalWithSubject.subject.id,
                     date = sessionDate,
@@ -442,6 +673,7 @@ class DashboardViewModel @Inject constructor(
             if (dialog.includeQuestions && totalQuestions > 0) {
                 studyRepository.recordQuestionLog(
                     QuestionLog(
+                        planId = planId,
                         subjectId = dialog.goalWithSubject.subject.id,
                         goalId = dialog.goalWithSubject.goal.id,
                         date = sessionDate,
@@ -471,6 +703,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun openNewGoalDialog(presetDate: LocalDate?) {
+        refreshCurrentDate()
         val defaultSubjectId = currentState.subjects.firstOrNull()?.id
         updateState {
             copy(
@@ -486,6 +719,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun openEditGoalDialog(goalWithSubject: StudyGoalWithSubject) {
+        refreshCurrentDate()
         updateState {
             copy(
                 goalEditorDialog = GoalEditorDialogState(
@@ -500,6 +734,7 @@ class DashboardViewModel @Inject constructor(
 
     private fun createInlineSubject() {
         val dialog = currentState.goalEditorDialog ?: return
+        val planId = currentState.plan?.id ?: return
         val name = dialog.newSubjectName.trim()
         if (name.isEmpty()) {
             updateGoalEditor { copy(error = "Digite o nome da nova matéria.") }
@@ -514,6 +749,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             val newId = studyRepository.saveSubject(
                 Subject(
+                    planId = planId,
                     name = name,
                     cardColorHex = dialog.newSubjectPalette.cardColorHex,
                     accentColorHex = dialog.newSubjectPalette.accentColorHex,
@@ -532,6 +768,7 @@ class DashboardViewModel @Inject constructor(
 
     private fun saveGoalEditor() {
         val dialog = currentState.goalEditorDialog ?: return
+        val planId = currentState.plan?.id ?: return
         val title = dialog.title.trim()
         val subjectId = dialog.selectedSubjectId
 
@@ -548,6 +785,7 @@ class DashboardViewModel @Inject constructor(
             val editingId = dialog.editingGoalId
             if (editingId == null) {
                 studyRepository.createGoal(
+                    planId = planId,
                     subjectId = subjectId,
                     title = title,
                     scheduledDate = dialog.scheduledDate,
@@ -584,6 +822,7 @@ class DashboardViewModel @Inject constructor(
     }
 
     private fun openQuestionLogDialog() {
+        refreshCurrentDate()
         updateState {
             copy(
                 questionLogDialog = QuestionLogDialogState(
@@ -671,6 +910,7 @@ class DashboardViewModel @Inject constructor(
 
     private fun saveQuestionLog() {
         val dialog = currentState.questionLogDialog ?: return
+        val planId = currentState.plan?.id ?: return
         val total = dialog.parsedTotal
         val correct = dialog.parsedCorrect
         val wrong = dialog.parsedWrong
@@ -689,6 +929,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             studyRepository.recordQuestionLog(
                 QuestionLog(
+                    planId = planId,
                     subjectId = dialog.selectedSubjectId,
                     goalId = null,
                     date = dialog.date,
@@ -722,6 +963,7 @@ class DashboardViewModel @Inject constructor(
 
     private fun addSubjectFromPlanSettings() {
         val dialog = currentState.planSettingsDialog ?: return
+        val planId = currentState.plan?.id ?: return
         val trimmed = dialog.newSubjectName.trim()
         if (trimmed.isEmpty()) {
             updatePlanSettings { copy(error = "Digite o nome da matéria.") }
@@ -734,6 +976,7 @@ class DashboardViewModel @Inject constructor(
         viewModelScope.launch {
             studyRepository.saveSubject(
                 Subject(
+                    planId = planId,
                     name = trimmed,
                     cardColorHex = dialog.newSubjectPalette.cardColorHex,
                     accentColorHex = dialog.newSubjectPalette.accentColorHex,
@@ -766,17 +1009,14 @@ class DashboardViewModel @Inject constructor(
             updatePlanSettings { copy(error = "O nome do plano não pode ficar vazio.") }
             return
         }
-        val existingPlan = currentState.plan
+        val existingPlan = currentState.plan ?: return
         viewModelScope.launch {
-            studyRepository.savePlan(
-                StudyPlan(
-                    id = existingPlan?.id ?: StudyPlan.DEFAULT_PLAN_ID,
+            studyRepository.updatePlan(
+                existingPlan.copy(
                     title = trimmedTitle,
                     subtitle = dialog.subtitle.trim(),
                     examDate = if (dialog.hasExamDate) dialog.examDate else null,
                     defaultDailyTargetMinutes = dialog.defaultDailyTargetMinutes,
-                    studyDaysOfWeek = existingPlan?.studyDaysOfWeek ?: DayOfWeek.entries.toSet(),
-                    onboardingCompleted = true,
                 )
             )
             updateState { copy(planSettingsDialog = null) }
@@ -836,13 +1076,18 @@ class DashboardViewModel @Inject constructor(
         }
     }
 
+    private fun updatePlanEditor(transform: PlanEditorDialogState.() -> PlanEditorDialogState) {
+        updateState {
+            copy(planEditorDialog = planEditorDialog?.transform())
+        }
+    }
+
     override fun onCleared() {
         stopTimerTicker()
         super.onCleared()
     }
 
     private data class CoreSnapshot(
-        val plan: StudyPlan?,
         val subjects: List<Subject>,
         val allGoals: List<StudyGoalWithSubject>,
         val pendingGoals: List<StudyGoalWithSubject>,

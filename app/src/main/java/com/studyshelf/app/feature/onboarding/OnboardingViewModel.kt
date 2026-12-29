@@ -3,6 +3,7 @@ package com.studyshelf.app.feature.onboarding
 import androidx.lifecycle.viewModelScope
 import com.studyshelf.app.core.designsystem.DefaultSubjectPalette
 import com.studyshelf.app.core.mvi.MviViewModel
+import com.studyshelf.app.core.time.TimeProvider
 import com.studyshelf.app.domain.model.StudyPlan
 import com.studyshelf.app.domain.model.Subject
 import com.studyshelf.app.domain.repository.StudyRepository
@@ -13,8 +14,16 @@ import javax.inject.Inject
 @HiltViewModel
 class OnboardingViewModel @Inject constructor(
     private val studyRepository: StudyRepository,
+    private val timeProvider: TimeProvider,
 ) : MviViewModel<OnboardingState, OnboardingIntent, OnboardingEffect>(
-    initialState = OnboardingState(),
+    initialState = run {
+        val today = timeProvider.today()
+        OnboardingState(
+            today = today,
+            examDate = today.plusDays(60),
+            goalDate = today,
+        )
+    },
 ) {
     private var nextTempId: Long = 1L
 
@@ -257,20 +266,21 @@ class OnboardingViewModel @Inject constructor(
         viewModelScope.launch {
             try {
                 val plan = StudyPlan(
-                    id = StudyPlan.DEFAULT_PLAN_ID,
                     title = state.planTitle.trim(),
                     subtitle = state.planSubtitle.trim(),
                     examDate = if (state.hasExamDate) state.examDate else null,
                     defaultDailyTargetMinutes = state.dailyTargetMinutes,
                     studyDaysOfWeek = state.selectedDaysOfWeek,
                     onboardingCompleted = true,
+                    isActive = true,
                 )
-                studyRepository.savePlan(plan)
+                val planId = studyRepository.createPlan(plan, activate = true)
 
                 val tempToRealSubjectId = mutableMapOf<Long, Long>()
                 state.draftSubjects.forEach { draft ->
                     val realId = studyRepository.saveSubject(
                         Subject(
+                            planId = planId,
                             name = draft.name,
                             cardColorHex = draft.palette.cardColorHex,
                             accentColorHex = draft.palette.accentColorHex,
@@ -283,6 +293,7 @@ class OnboardingViewModel @Inject constructor(
                     val realSubjectId = tempToRealSubjectId[draftGoal.subjectTempId]
                     if (realSubjectId != null) {
                         studyRepository.createGoal(
+                            planId = planId,
                             subjectId = realSubjectId,
                             title = draftGoal.title,
                             scheduledDate = draftGoal.scheduledDate,

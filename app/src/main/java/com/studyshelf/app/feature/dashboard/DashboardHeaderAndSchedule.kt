@@ -23,6 +23,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -54,6 +55,7 @@ import java.time.temporal.ChronoUnit
 fun DashboardHeader(
     state: DashboardState,
     isWideTablet: Boolean,
+    onOpenPlansClick: () -> Unit,
     onOpenPlanSettings: () -> Unit,
 ) {
     val plan = state.plan
@@ -77,6 +79,12 @@ fun DashboardHeader(
         0f
     }
 
+    val planCountLabel = if (state.plans.size > 1) {
+        "Planos (${state.plans.size})"
+    } else {
+        "Planos"
+    }
+
     if (isWideTablet) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -89,14 +97,31 @@ fun DashboardHeader(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.displaySmall,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onOpenPlansClick)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.displaySmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = "Trocar plano de estudos",
+                            tint = StudyShelfPalette.BerryPrimary,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
                     IconButton(
                         onClick = onOpenPlanSettings,
                         modifier = Modifier.size(34.dp),
@@ -115,6 +140,7 @@ fun DashboardHeader(
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 4.dp),
                     )
                 }
             }
@@ -125,6 +151,10 @@ fun DashboardHeader(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                PlanSwitcherPill(
+                    label = planCountLabel,
+                    onClick = onOpenPlansClick,
+                )
                 if (daysToExam != null) {
                     CountdownKpiPill(daysToExam = daysToExam)
                 }
@@ -140,13 +170,29 @@ fun DashboardHeader(
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.displaySmall,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
+                    Row(
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(onClick = onOpenPlansClick)
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = title,
+                            style = MaterialTheme.typography.displaySmall,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        Icon(
+                            imageVector = Icons.Rounded.KeyboardArrowDown,
+                            contentDescription = "Trocar plano de estudos",
+                            tint = StudyShelfPalette.BerryPrimary,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
                     IconButton(
                         onClick = onOpenPlanSettings,
                         modifier = Modifier.size(34.dp),
@@ -163,6 +209,7 @@ fun DashboardHeader(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(start = 4.dp),
                     )
                 }
             }
@@ -170,6 +217,10 @@ fun DashboardHeader(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                PlanSwitcherPill(
+                    label = planCountLabel,
+                    onClick = onOpenPlansClick,
+                )
                 if (daysToExam != null) {
                     CountdownKpiPill(daysToExam = daysToExam)
                 }
@@ -179,6 +230,40 @@ fun DashboardHeader(
                     progress = goalsProgress,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun PlanSwitcherPill(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Surface(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .clickable(onClick = onClick),
+        color = StudyShelfPalette.SurfaceWhite,
+        border = BorderStroke(1.dp, StudyShelfPalette.BorderSoft),
+        shape = RoundedCornerShape(50),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge,
+                color = StudyShelfPalette.BerryPrimary,
+                fontWeight = FontWeight.Bold,
+            )
+            Icon(
+                imageVector = Icons.Rounded.KeyboardArrowDown,
+                contentDescription = null,
+                tint = StudyShelfPalette.BerryPrimary,
+                modifier = Modifier.size(16.dp),
+            )
         }
     }
 }
@@ -256,6 +341,7 @@ private fun GoalsProgressKpiPill(
 @Composable
 fun WeeklyCalendarStrip(
     weekStartDate: LocalDate,
+    today: LocalDate,
     selectedDate: LocalDate,
     datesWithGoals: Set<LocalDate>,
     onSelectDate: (LocalDate) -> Unit,
@@ -288,6 +374,7 @@ fun WeeklyCalendarStrip(
         (0L..6L).forEach { offset ->
             val date = weekStartDate.plusDays(offset)
             val isSelected = date == selectedDate
+            val isToday = date == today
             val hasGoals = date in datesWithGoals
 
             Surface(
@@ -296,6 +383,11 @@ fun WeeklyCalendarStrip(
                     .clip(RoundedCornerShape(16.dp))
                     .clickable { onSelectDate(date) },
                 color = if (isSelected) StudyShelfPalette.BerryPrimary else StudyShelfPalette.SurfaceWhite,
+                border = if (isToday && !isSelected) {
+                    BorderStroke(1.5.dp, StudyShelfPalette.BerryPrimary.copy(alpha = 0.6f))
+                } else {
+                    null
+                },
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Column(
@@ -359,6 +451,7 @@ fun WeeklyCalendarStrip(
 @Composable
 fun SelectedDaySectionHeader(
     state: DashboardState,
+    onJumpToTodayClick: () -> Unit,
     onAddGoalClick: () -> Unit,
 ) {
     val prefix = when (state.selectedDate) {
@@ -410,30 +503,53 @@ fun SelectedDaySectionHeader(
 
         Spacer(Modifier.width(12.dp))
 
-        Surface(
-            modifier = Modifier
-                .clip(RoundedCornerShape(50))
-                .clickable(onClick = onAddGoalClick),
-            color = StudyShelfPalette.SurfaceWhite,
-            border = BorderStroke(1.dp, StudyShelfPalette.BorderSoft),
-            shape = RoundedCornerShape(50),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            if (state.selectedDate != state.today) {
+                Surface(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(50))
+                        .clickable(onClick = onJumpToTodayClick),
+                    color = StudyShelfPalette.BlushBackground,
+                    border = BorderStroke(1.dp, StudyShelfPalette.BerryPrimary.copy(alpha = 0.45f)),
+                    shape = RoundedCornerShape(50),
+                ) {
+                    Text(
+                        text = "Hoje",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = StudyShelfPalette.BerryPrimary,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    )
+                }
+            }
+
+            Surface(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(50))
+                    .clickable(onClick = onAddGoalClick),
+                color = StudyShelfPalette.SurfaceWhite,
+                border = BorderStroke(1.dp, StudyShelfPalette.BorderSoft),
+                shape = RoundedCornerShape(50),
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Add,
-                    contentDescription = "Nova meta",
-                    tint = StudyShelfPalette.BerryPrimary,
-                    modifier = Modifier.size(16.dp),
-                )
-                Text(
-                    text = "Nova meta",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = StudyShelfPalette.BerryPrimary,
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "Nova meta",
+                        tint = StudyShelfPalette.BerryPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Text(
+                        text = "Nova meta",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = StudyShelfPalette.BerryPrimary,
+                    )
+                }
             }
         }
     }

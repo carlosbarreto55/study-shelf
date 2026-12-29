@@ -28,6 +28,7 @@ fun StudyPlanEntity.toDomain(): StudyPlan = StudyPlan(
         .map(DayOfWeek::of)
         .toSet(),
     onboardingCompleted = onboardingCompleted,
+    isActive = isActive,
 )
 
 fun StudyPlan.toEntity(): StudyPlanEntity = StudyPlanEntity(
@@ -41,10 +42,12 @@ fun StudyPlan.toEntity(): StudyPlanEntity = StudyPlanEntity(
         .sorted()
         .joinToString(","),
     onboardingCompleted = onboardingCompleted,
+    isActive = isActive,
 )
 
 fun SubjectEntity.toDomain(): Subject = Subject(
     id = id,
+    planId = planId,
     name = name,
     cardColorHex = cardColorHex,
     accentColorHex = accentColorHex,
@@ -52,6 +55,7 @@ fun SubjectEntity.toDomain(): Subject = Subject(
 
 fun Subject.toEntity(): SubjectEntity = SubjectEntity(
     id = id,
+    planId = planId,
     name = name,
     cardColorHex = cardColorHex,
     accentColorHex = accentColorHex,
@@ -59,6 +63,7 @@ fun Subject.toEntity(): SubjectEntity = SubjectEntity(
 
 fun StudyGoalEntity.toDomain(): StudyGoal = StudyGoal(
     id = id,
+    planId = planId,
     subjectId = subjectId,
     goalNumber = goalNumber,
     title = title,
@@ -70,6 +75,7 @@ fun StudyGoalEntity.toDomain(): StudyGoal = StudyGoal(
 
 fun StudyGoal.toEntity(): StudyGoalEntity = StudyGoalEntity(
     id = id,
+    planId = planId,
     subjectId = subjectId,
     goalNumber = goalNumber,
     title = title,
@@ -86,6 +92,7 @@ fun StudyGoalWithSubjectRelation.toDomain(): StudyGoalWithSubject = StudyGoalWit
 
 fun StudySessionEntity.toDomain(): StudySession = StudySession(
     id = id,
+    planId = planId,
     goalId = goalId,
     subjectId = subjectId,
     date = LocalDate.ofEpochDay(dateEpochDay),
@@ -95,6 +102,7 @@ fun StudySessionEntity.toDomain(): StudySession = StudySession(
 
 fun StudySession.toEntity(): StudySessionEntity = StudySessionEntity(
     id = id,
+    planId = planId,
     goalId = goalId,
     subjectId = subjectId,
     dateEpochDay = date.toEpochDay(),
@@ -104,6 +112,7 @@ fun StudySession.toEntity(): StudySessionEntity = StudySessionEntity(
 
 fun QuestionLogEntity.toDomain(): QuestionLog = QuestionLog(
     id = id,
+    planId = planId,
     subjectId = subjectId,
     goalId = goalId,
     date = LocalDate.ofEpochDay(dateEpochDay),
@@ -115,6 +124,7 @@ fun QuestionLogEntity.toDomain(): QuestionLog = QuestionLog(
 
 fun QuestionLog.toEntity(): QuestionLogEntity = QuestionLogEntity(
     id = id,
+    planId = planId,
     subjectId = subjectId,
     goalId = goalId,
     dateEpochDay = date.toEpochDay(),

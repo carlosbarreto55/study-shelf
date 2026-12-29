@@ -26,7 +26,9 @@ object DatabaseModule {
             context,
             StudyShelfDatabase::class.java,
             StudyShelfDatabase.DATABASE_NAME,
-        ).build()
+        )
+            .addMigrations(StudyShelfDatabase.MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideStudyPlanDao(db: StudyShelfDatabase): StudyPlanDao = db.studyPlanDao()

@@ -42,6 +42,8 @@ import com.studyshelf.app.core.designsystem.StudyShelfPalette
 @Composable
 fun OnboardingRoute(
     onFinished: () -> Unit,
+    isAdditionalPlan: Boolean = false,
+    onCancel: (() -> Unit)? = null,
     viewModel: OnboardingViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -56,6 +58,8 @@ fun OnboardingRoute(
 
     OnboardingScreen(
         state = state,
+        isAdditionalPlan = isAdditionalPlan,
+        onCancel = onCancel,
         onIntent = viewModel::onIntent,
     )
 }
@@ -64,6 +68,8 @@ fun OnboardingRoute(
 fun OnboardingScreen(
     state: OnboardingState,
     onIntent: (OnboardingIntent) -> Unit,
+    isAdditionalPlan: Boolean = false,
+    onCancel: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(
         modifier = Modifier
@@ -81,7 +87,11 @@ fun OnboardingScreen(
                 .padding(horizontal = horizontalPadding, vertical = 24.dp),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            OnboardingHeader(state = state)
+            OnboardingHeader(
+                state = state,
+                isAdditionalPlan = isAdditionalPlan,
+                onCancel = onCancel,
+            )
 
             if (isWideTablet) {
                 Row(
@@ -115,54 +125,80 @@ fun OnboardingScreen(
 }
 
 @Composable
-private fun OnboardingHeader(state: OnboardingState) {
+private fun OnboardingHeader(
+    state: OnboardingState,
+    isAdditionalPlan: Boolean,
+    onCancel: (() -> Unit)?,
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
-                text = "StudyShelf",
+                text = if (isAdditionalPlan) "Novo plano de estudos" else "StudyShelf",
                 style = MaterialTheme.typography.displaySmall,
             )
             Text(
-                text = "Configure seu plano de estudos sob medida",
+                text = if (isAdditionalPlan) {
+                    "Crie mais um plano com suas próprias matérias e metas"
+                } else {
+                    "Configure seu plano de estudos sob medida"
+                },
                 style = MaterialTheme.typography.bodyMedium,
             )
         }
 
-        Surface(
-            color = StudyShelfPalette.SurfaceWhite,
-            shape = RoundedCornerShape(50),
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (isAdditionalPlan && onCancel != null) {
+                TextButton(onClick = onCancel) {
                     Text(
-                        text = "${state.currentStep.stepNumber}",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = StudyShelfPalette.BerryPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    Text(
-                        text = "de ${OnboardingStep.totalSteps} · ${state.currentStep.label}",
+                        text = "Cancelar",
                         style = MaterialTheme.typography.labelLarge,
-                        color = StudyShelfPalette.InkPrimary,
+                        color = StudyShelfPalette.InkSecondary,
                     )
                 }
-                LinearProgressIndicator(
-                    progress = { state.progressFraction },
-                    modifier = Modifier
-                        .width(72.dp)
-                        .height(6.dp)
-                        .clip(RoundedCornerShape(50)),
-                    color = StudyShelfPalette.BerryPrimary,
-                    trackColor = StudyShelfPalette.DonutTrackEmpty,
-                )
+            }
+
+            Surface(
+                color = StudyShelfPalette.SurfaceWhite,
+                shape = RoundedCornerShape(50),
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "${state.currentStep.stepNumber}",
+                            style = MaterialTheme.typography.titleSmall,
+                            color = StudyShelfPalette.BerryPrimary,
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        Text(
+                            text = "de ${OnboardingStep.totalSteps} · ${state.currentStep.label}",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = StudyShelfPalette.InkPrimary,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { state.progressFraction },
+                        modifier = Modifier
+                            .width(72.dp)
+                            .height(6.dp)
+                            .clip(RoundedCornerShape(50)),
+                        color = StudyShelfPalette.BerryPrimary,
+                        trackColor = StudyShelfPalette.DonutTrackEmpty,
+                    )
+                }
             }
         }
     }

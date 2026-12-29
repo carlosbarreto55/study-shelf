@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- ==================== TOP SHELF BOOKS ==================== -->
+
+    <!-- Book 1: Tall Lavender -->
+    <path
+        android:fillColor="#7A63C9"
+        android:pathData="M31.5,33.5 C31.5,32.4 32.4,31.5 33.5,31.5 L37.5,31.5 C38.6,31.5 39.5,32.4 39.5,33.5 L39.5,53 L31.5,53 Z" />
+    <path
+        android:fillColor="#C5B6F2"
+        android:pathData="M31.5,36 L39.5,36 L39.5,38 L31.5,38 Z" />
+    <path
+        android:fillColor="#C5B6F2"
+        android:pathData="M31.5,48.5 L39.5,48.5 L39.5,50 L31.5,50 Z" />
+
+    <!-- Book 2: Coral / Peach -->
+    <path
+        android:fillColor="#D97254"
+        android:pathData="M40.3,37.5 C40.3,36.4 41.2,35.5 42.3,35.5 L45.5,35.5 C46.6,35.5 47.5,36.4 47.5,37.5 L47.5,53 L40.3,53 Z" />
+    <path
+        android:fillColor="#FADCD3"
+        android:pathData="M40.3,39.5 L47.5,39.5 L47.5,41.3 L40.3,41.3 Z" />
+
+    <!-- Book 3: Tall Mint -->
+    <path
+        android:fillColor="#2D9B70"
+        android:pathData="M48.3,31.5 C48.3,30.4 49.2,29.5 50.3,29.5 L54.3,29.5 C55.4,29.5 56.3,30.4 56.3,31.5 L56.3,53 L48.3,53 Z" />
+    <path
+        android:fillColor="#AEE4CD"
+        android:pathData="M48.3,34.5 L56.3,34.5 L56.3,36.5 L48.3,36.5 Z" />
+    <path
+        android:fillColor="#AEE4CD"
+        android:pathData="M48.3,47.5 L56.3,47.5 L56.3,49.5 L48.3,49.5 Z" />
+
+    <!-- Book 4: Warm Butter / Gold -->
+    <path
+        android:fillColor="#D29A2B"
+        android:pathData="M57.1,38.5 C57.1,37.4 58.0,36.5 59.1,36.5 L62.1,36.5 C63.2,36.5 64.1,37.4 64.1,38.5 L64.1,53 L57.1,53 Z" />
+    <path
+        android:fillColor="#FAE5AE"
+        android:pathData="M57.1,41 L64.1,41 L64.1,42.8 L57.1,42.8 Z" />
+
+    <!-- Book 5: Leaning Rose Book -->
+    <path
+        android:fillColor="#C84B7B"
+        android:pathData="M65.0,36.2 C64.7,35.2 65.3,34.1 66.3,33.8 L70.2,32.7 C71.2,32.4 72.3,33.0 72.6,34.0 L77.5,51.2 C77.8,52.2 77.2,53.0 76.2,53.0 L70.5,53.0 C69.7,53.0 69.2,52.5 69.0,51.8 Z" />
+    <path
+        android:fillColor="#F9CEDF"
+        android:pathData="M66.2,38.3 L73.4,36.3 L73.9,38.1 L66.7,40.1 Z" />
+    <path
+        android:fillColor="#F9CEDF"
+        android:pathData="M68.9,47.8 L76.1,45.8 L76.6,47.6 L69.4,49.6 Z" />
+
+    <!-- ==================== TOP SHELF PLANK ==================== -->
+    <path
+        android:fillColor="#7D1E46"
+        android:pathData="M28.5,53 L79.5,53 C80.9,53 82,54.1 82,55.5 C82,56.9 80.9,58 79.5,58 L28.5,58 C27.1,58 26,56.9 26,55.5 C26,54.1 27.1,53 28.5,53 Z" />
+    <path
+        android:fillColor="#9E2A5B"
+        android:pathData="M28.5,53 L79.5,53 C80.4,53 81.2,53.5 81.6,54.3 L26.4,54.3 C26.8,53.5 27.6,53 28.5,53 Z" />
+
+    <!-- ==================== BOTTOM SHELF BOOKS ==================== -->
+
+    <!-- Book 6: Sky Blue -->
+    <path
+        android:fillColor="#4483C4"
+        android:pathData="M31.5,61.5 C31.5,60.4 32.4,59.5 33.5,59.5 L37.5,59.5 C38.6,59.5 39.5,60.4 39.5,61.5 L39.5,74.5 L31.5,74.5 Z" />
+    <path
+        android:fillColor="#C2DDF8"
+        android:pathData="M31.5,63.2 L39.5,63.2 L39.5,64.8 L31.5,64.8 Z" />
+
+    <!-- Book 7: Berry Primary with bookmark -->
+    <path
+        android:fillColor="#9E2A5B"
+        android:pathData="M40.3,60.0 C40.3,58.9 41.2,58.0 42.3,58.0 L47.0,58.0 C48.1,58.0 49.0,58.9 49.0,60.0 L49.0,74.5 L40.3,74.5 Z" />
+    <path
+        android:fillColor="#F8C9DC"
+        android:pathData="M40.3,62.0 L49.0,62.0 L49.0,63.6 L40.3,63.6 Z" />
+    <path
+        android:fillColor="#F8C9DC"
+        android:pathData="M40.3,70.2 L49.0,70.2 L49.0,71.6 L40.3,71.6 Z" />
+
+    <!-- Book 8: Sage Green -->
+    <path
+        android:fillColor="#6B9242"
+        android:pathData="M49.8,62.5 C49.8,61.4 50.7,60.5 51.8,60.5 L54.8,60.5 C55.9,60.5 56.8,61.4 56.8,62.5 L56.8,74.5 L49.8,74.5 Z" />
+    <path
+        android:fillColor="#D4E8BE"
+        android:pathData="M49.8,64.5 L56.8,64.5 L56.8,66.0 L49.8,66.0 Z" />
+
+    <!-- Horizontal Book Stack (right side of bottom shelf) -->
+    <!-- Bottom horizontal book: Lilac -->
+    <path
+        android:fillColor="#9858C8"
+        android:pathData="M59.5,69.3 L75.0,69.3 C76.0,69.3 76.8,70.1 76.8,71.1 L76.8,72.7 C76.8,73.7 76.0,74.5 75.0,74.5 L59.5,74.5 C58.7,74.5 58.2,73.9 58.2,73.1 L58.2,70.7 C58.2,69.9 58.7,69.3 59.5,69.3 Z" />
+    <path
+        android:fillColor="#FFF8FA"
+        android:pathData="M61.0,70.8 L74.2,70.8 L74.2,73.0 L61.0,73.0 Z" />
+
+    <!-- Top horizontal book: Peach -->
+    <path
+        android:fillColor="#DF7C5F"
+        android:pathData="M61.0,63.8 L74.5,63.8 C75.5,63.8 76.3,64.6 76.3,65.6 L76.3,67.1 C76.3,68.1 75.5,68.9 74.5,68.9 L61.0,68.9 C60.2,68.9 59.6,68.3 59.6,67.5 L59.6,65.2 C59.6,64.4 60.2,63.8 61.0,63.8 Z" />
+    <path
+        android:fillColor="#FFF8FA"
+        android:pathData="M62.4,65.3 L73.8,65.3 L73.8,67.4 L62.4,67.4 Z" />
+
+    <!-- ==================== BOTTOM SHELF PLANK & BRACKETS ==================== -->
+    <path
+        android:fillColor="#7D1E46"
+        android:pathData="M28.5,74.5 L79.5,74.5 C80.9,74.5 82,75.6 82,77.0 C82,78.4 80.9,79.5 79.5,79.5 L28.5,79.5 C27.1,79.5 26,78.4 26,77.0 C26,75.6 27.1,74.5 28.5,74.5 Z" />
+    <path
+        android:fillColor="#9E2A5B"
+        android:pathData="M28.5,74.5 L79.5,74.5 C80.4,74.5 81.2,75.0 81.6,75.8 L26.4,75.8 C26.8,75.0 27.6,74.5 28.5,74.5 Z" />
+
+    <!-- Small subtle brackets under bottom shelf -->
+    <path
+        android:fillColor="#7D1E46"
+        android:pathData="M33.5,79.5 L37.5,79.5 L37.5,82.5 C37.5,83.3 36.8,84 36.0,84 L35.0,84 C34.2,84 33.5,83.3 33.5,82.5 Z" />
+    <path
+        android:fillColor="#7D1E46"
+        android:pathData="M70.5,79.5 L74.5,79.5 L74.5,82.5 C74.5,83.3 73.8,84 73.0,84 L72.0,84 C71.2,84 70.5,83.3 70.5,82.5 Z" />
+</vector>

@@ -4,13 +4,14 @@ import java.time.DayOfWeek
 import java.time.LocalDate
 
 data class StudyPlan(
-    val id: Long = DEFAULT_PLAN_ID,
+    val id: Long = 0L,
     val title: String,
     val subtitle: String,
     val examDate: LocalDate?,
     val defaultDailyTargetMinutes: Int,
     val studyDaysOfWeek: Set<DayOfWeek>,
     val onboardingCompleted: Boolean,
+    val isActive: Boolean = false,
 ) {
     companion object {
         const val DEFAULT_PLAN_ID = 1L
@@ -20,6 +21,7 @@ data class StudyPlan(
 
 data class Subject(
     val id: Long = 0L,
+    val planId: Long = 0L,
     val name: String,
     val cardColorHex: Long,
     val accentColorHex: Long,
@@ -33,6 +35,7 @@ enum class GoalStatus {
 
 data class StudyGoal(
     val id: Long = 0L,
+    val planId: Long = 0L,
     val subjectId: Long,
     val goalNumber: Int,
     val title: String,
@@ -49,6 +52,7 @@ data class StudyGoalWithSubject(
 
 data class StudySession(
     val id: Long = 0L,
+    val planId: Long = 0L,
     val goalId: Long,
     val subjectId: Long,
     val date: LocalDate,
@@ -58,6 +62,7 @@ data class StudySession(
 
 data class QuestionLog(
     val id: Long = 0L,
+    val planId: Long = 0L,
     val subjectId: Long?,
     val goalId: Long?,
     val date: LocalDate,
@@ -76,6 +81,7 @@ enum class SummaryPeriod {
 data class SubjectTimeSlice(
     val subject: Subject,
     val durationSeconds: Long,
+    val questionSummary: QuestionSummary = QuestionSummary(),
 )
 
 data class QuestionSummary(

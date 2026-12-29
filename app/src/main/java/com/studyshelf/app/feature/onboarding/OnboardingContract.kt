@@ -35,11 +35,12 @@ data class DraftGoal(
 )
 
 data class OnboardingState(
+    val today: LocalDate = LocalDate.now(),
     val currentStep: OnboardingStep = OnboardingStep.GOAL_INFO,
     val planTitle: String = "",
     val planSubtitle: String = "",
     val hasExamDate: Boolean = true,
-    val examDate: LocalDate = LocalDate.now().plusDays(60),
+    val examDate: LocalDate = today.plusDays(60),
     val dailyTargetMinutes: Int = 240,
     val selectedDaysOfWeek: Set<DayOfWeek> = setOf(
         DayOfWeek.MONDAY,
@@ -54,7 +55,7 @@ data class OnboardingState(
     val draftSubjects: List<DraftSubject> = emptyList(),
     val goalTitleInput: String = "",
     val selectedSubjectTempId: Long? = null,
-    val goalDate: LocalDate = LocalDate.now(),
+    val goalDate: LocalDate = today,
     val draftGoals: List<DraftGoal> = emptyList(),
     val validationError: String? = null,
     val isSaving: Boolean = false,

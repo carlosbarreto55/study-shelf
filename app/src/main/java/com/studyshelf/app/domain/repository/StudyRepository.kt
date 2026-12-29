@@ -11,23 +11,28 @@ import kotlinx.coroutines.flow.Flow
 import java.time.LocalDate
 
 interface StudyRepository {
-    fun observePlan(): Flow<StudyPlan?>
-    suspend fun savePlan(plan: StudyPlan)
+    fun observePlans(): Flow<List<StudyPlan>>
+    fun observeActivePlan(): Flow<StudyPlan?>
+    suspend fun createPlan(plan: StudyPlan, activate: Boolean = true): Long
+    suspend fun updatePlan(plan: StudyPlan)
+    suspend fun setActivePlan(planId: Long)
+    suspend fun deletePlan(planId: Long)
 
-    fun observeDailyTargetMinutes(date: LocalDate): Flow<Int>
-    suspend fun setDailyTargetMinutes(date: LocalDate, targetMinutes: Int)
+    fun observeDailyTargetMinutes(planId: Long, date: LocalDate): Flow<Int>
+    suspend fun setDailyTargetMinutes(planId: Long, date: LocalDate, targetMinutes: Int)
 
-    fun observeSubjects(): Flow<List<Subject>>
+    fun observeSubjects(planId: Long): Flow<List<Subject>>
     suspend fun saveSubject(subject: Subject): Long
     suspend fun saveSubjects(subjects: List<Subject>): List<Long>
     suspend fun deleteSubject(subjectId: Long)
 
-    fun observeGoalsForDate(date: LocalDate): Flow<List<StudyGoalWithSubject>>
-    fun observePendingGoals(): Flow<List<StudyGoalWithSubject>>
-    fun observeAllGoals(): Flow<List<StudyGoalWithSubject>>
-    fun observeScheduledDatesInRange(start: LocalDate, end: LocalDate): Flow<Set<LocalDate>>
+    fun observeGoalsForDate(planId: Long, date: LocalDate): Flow<List<StudyGoalWithSubject>>
+    fun observePendingGoals(planId: Long): Flow<List<StudyGoalWithSubject>>
+    fun observeAllGoals(planId: Long): Flow<List<StudyGoalWithSubject>>
+    fun observeScheduledDatesInRange(planId: Long, start: LocalDate, end: LocalDate): Flow<Set<LocalDate>>
 
     suspend fun createGoal(
+        planId: Long,
         subjectId: Long,
         title: String,
         scheduledDate: LocalDate,
@@ -44,13 +49,13 @@ interface StudyRepository {
 
     suspend fun deleteGoal(goalId: Long)
 
-    fun observeSessionsForDate(date: LocalDate): Flow<List<StudySession>>
-    fun observeSessionsInRange(start: LocalDate, end: LocalDate): Flow<List<StudySession>>
-    fun observeAllSessions(): Flow<List<StudySession>>
+    fun observeSessionsForDate(planId: Long, date: LocalDate): Flow<List<StudySession>>
+    fun observeSessionsInRange(planId: Long, start: LocalDate, end: LocalDate): Flow<List<StudySession>>
+    fun observeAllSessions(planId: Long): Flow<List<StudySession>>
     suspend fun recordSession(session: StudySession): Long
 
-    fun observeQuestionLogsForDate(date: LocalDate): Flow<List<QuestionLog>>
-    fun observeQuestionLogsInRange(start: LocalDate, end: LocalDate): Flow<List<QuestionLog>>
-    fun observeAllQuestionLogs(): Flow<List<QuestionLog>>
+    fun observeQuestionLogsForDate(planId: Long, date: LocalDate): Flow<List<QuestionLog>>
+    fun observeQuestionLogsInRange(planId: Long, start: LocalDate, end: LocalDate): Flow<List<QuestionLog>>
+    fun observeAllQuestionLogs(planId: Long): Flow<List<QuestionLog>>
     suspend fun recordQuestionLog(log: QuestionLog): Long
 }

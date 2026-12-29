@@ -22,6 +22,7 @@ import com.studyshelf.app.feature.onboarding.OnboardingRoute
 
 object StudyShelfRoutes {
     const val ONBOARDING = "onboarding"
+    const val NEW_PLAN = "new_plan"
     const val DASHBOARD = "dashboard"
 }
 
@@ -74,8 +75,19 @@ fun StudyShelfRoot(
                 },
             )
         }
+        composable(StudyShelfRoutes.NEW_PLAN) {
+            OnboardingRoute(
+                isAdditionalPlan = true,
+                onCancel = { navController.popBackStack() },
+                onFinished = { navController.popBackStack() },
+            )
+        }
         composable(StudyShelfRoutes.DASHBOARD) {
-            DashboardRoute()
+            DashboardRoute(
+                onCreateNewPlan = {
+                    navController.navigate(StudyShelfRoutes.NEW_PLAN)
+                },
+            )
         }
     }
 }

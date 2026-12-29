@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -46,7 +47,7 @@ fun OnboardingLivePreviewPane(
     }.ifEmpty { "100% personalizável no seu ritmo" }
 
     val daysRemaining = if (state.hasExamDate) {
-        ChronoUnit.DAYS.between(LocalDate.now(), state.examDate).coerceAtLeast(0L)
+        ChronoUnit.DAYS.between(state.today, state.examDate).coerceAtLeast(0L)
     } else {
         null
     }
@@ -57,6 +58,7 @@ fun OnboardingLivePreviewPane(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        // Mini header preview
         StudyShelfCard(
             modifier = Modifier.fillMaxWidth(),
             containerColor = StudyShelfPalette.SurfaceWhite,
@@ -105,6 +107,7 @@ fun OnboardingLivePreviewPane(
             }
         }
 
+        // Pink daily target ring preview matching main screen right panel
         StudyShelfCard(
             modifier = Modifier.fillMaxWidth(),
             containerColor = StudyShelfPalette.TimerCardPink,
@@ -165,6 +168,7 @@ fun OnboardingLivePreviewPane(
             }
         }
 
+        // Preview of subjects / goals pastel cards
         StudyShelfCard(
             modifier = Modifier.fillMaxWidth(),
             containerColor = StudyShelfPalette.SurfaceWhite,

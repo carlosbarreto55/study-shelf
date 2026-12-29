@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -115,6 +117,7 @@ fun DashboardSummarySection(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun StudyTimeBySubjectCard(
     state: DashboardState,
@@ -126,6 +129,14 @@ private fun StudyTimeBySubjectCard(
         SummaryPeriod.WEEK -> "nesta semana"
         SummaryPeriod.ALL_PLAN -> "no plano"
     }
+    val timeDonutSlices = state.subjectTimeSlices
+        .filter { it.durationSeconds > 0L }
+        .map {
+            DonutSlice(
+                value = it.durationSeconds.toFloat(),
+                color = Color(it.subject.accentColorHex),
+            )
+        }
 
     StudyShelfCard(
         modifier = modifier,
@@ -139,7 +150,7 @@ private fun StudyTimeBySubjectCard(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
-                text = "Tempo por matéria",
+                text = "Tempo e questões por matéria",
                 style = MaterialTheme.typography.titleLarge,
             )
 
@@ -149,12 +160,7 @@ private fun StudyTimeBySubjectCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 StudyShelfDonutChart(
-                    slices = state.subjectTimeSlices.map {
-                        DonutSlice(
-                            value = it.durationSeconds.toFloat(),
-                            color = Color(it.subject.accentColorHex),
-                        )
-                    },
+                    slices = timeDonutSlices,
                     size = 144.dp,
                     strokeWidth = 22.dp,
                 ) {
@@ -184,7 +190,7 @@ private fun StudyTimeBySubjectCard(
                 } else {
                     Column(
                         modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         state.subjectTimeSlices.forEach { slice ->
                             val fraction = if (totalSeconds > 0L) {
@@ -194,6 +200,7 @@ private fun StudyTimeBySubjectCard(
                             }
                             val pct = (fraction * 100f).toInt()
                             val accentColor = Color(slice.subject.accentColorHex)
+                            val q = slice.questionSummary
 
                             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Row(
@@ -234,6 +241,49 @@ private fun StudyTimeBySubjectCard(
                                     color = accentColor,
                                     trackColor = Color(slice.subject.cardColorHex),
                                 )
+                                if (q.totalCount > 0) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            text = if (q.totalCount == 1) "1 questão" else "${q.totalCount} questões",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StudyShelfPalette.InkPrimary,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            text = "·",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StudyShelfPalette.InkMuted,
+                                        )
+                                        Text(
+                                            text = "${q.correctCount}✓",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StudyShelfPalette.SuccessGreen,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            text = "${q.wrongCount}✕",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = StudyShelfPalette.ErrorRose,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        q.accuracyPercent?.let { accuracy ->
+                                            Text(
+                                                text = "($accuracy%)",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = StudyShelfPalette.InkSecondary,
+                                            )
+                                        }
+                                    }
+                                } else {
+                                    Text(
+                                        text = "0 questões feitas",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = StudyShelfPalette.InkMuted,
+                                    )
+                                }
                             }
                         }
                     }

@@ -1,5 +1,9 @@
 package com.studyshelf.app.feature.dashboard
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -17,22 +21,67 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.studyshelf.app.core.designsystem.StudyShelfPalette
 
 @Composable
 fun DashboardRoute(
+    onCreateNewPlan: () -> Unit,
     viewModel: DashboardViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val context = LocalContext.current
+
+    // Keep "today" accurate whenever the app resumes or crosses midnight
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onIntent(DashboardIntent.RefreshCurrentDate)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+
+    DisposableEffect(context, viewModel) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                viewModel.onIntent(DashboardIntent.RefreshCurrentDate)
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_DATE_CHANGED)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_TIME_TICK)
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        onDispose {
+            context.unregisterReceiver(receiver)
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.effect.collect { effect ->
@@ -46,6 +95,7 @@ fun DashboardRoute(
         state = state,
         snackbarHostState = snackbarHostState,
         onIntent = viewModel::onIntent,
+        onCreateNewPlan = onCreateNewPlan,
     )
 }
 
@@ -54,6 +104,7 @@ fun DashboardScreen(
     state: DashboardState,
     snackbarHostState: SnackbarHostState,
     onIntent: (DashboardIntent) -> Unit,
+    onCreateNewPlan: () -> Unit,
 ) {
     Scaffold(
         containerColor = StudyShelfPalette.BlushBackground,
@@ -79,6 +130,7 @@ fun DashboardScreen(
                 DashboardHeader(
                     state = state,
                     isWideTablet = isWideTablet,
+                    onOpenPlansClick = { onIntent(DashboardIntent.OpenPlansDialog) },
                     onOpenPlanSettings = { onIntent(DashboardIntent.OpenPlanSettingsDialog) },
                 )
 
@@ -122,6 +174,27 @@ fun DashboardScreen(
                 )
             }
         }
+    }
+
+    if (state.showPlansDialog) {
+        StudyPlansDialog(
+            plans = state.plans,
+            activePlanId = state.plan?.id,
+            today = state.today,
+            onIntent = onIntent,
+            onCreateNewPlan = {
+                onIntent(DashboardIntent.DismissPlansDialog)
+                onCreateNewPlan()
+            },
+        )
+    }
+
+    state.planEditorDialog?.let { dialogState ->
+        PlanEditorDialog(
+            dialogState = dialogState,
+            today = state.today,
+            onIntent = onIntent,
+        )
     }
 
     state.finishSessionDialog?.let { dialogState ->
@@ -169,6 +242,7 @@ private fun LeftScheduleColumn(
     ) {
         WeeklyCalendarStrip(
             weekStartDate = state.weekStartDate,
+            today = state.today,
             selectedDate = state.selectedDate,
             datesWithGoals = state.datesWithGoalsInWeek,
             onSelectDate = { onIntent(DashboardIntent.SelectDate(it)) },
@@ -178,6 +252,7 @@ private fun LeftScheduleColumn(
 
         SelectedDaySectionHeader(
             state = state,
+            onJumpToTodayClick = { onIntent(DashboardIntent.JumpToToday) },
             onAddGoalClick = { onIntent(DashboardIntent.OpenNewGoalDialog(state.selectedDate)) },
         )
 

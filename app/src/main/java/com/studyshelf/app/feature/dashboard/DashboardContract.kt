@@ -8,6 +8,7 @@ import com.studyshelf.app.domain.model.StudyPlan
 import com.studyshelf.app.domain.model.Subject
 import com.studyshelf.app.domain.model.SubjectTimeSlice
 import com.studyshelf.app.domain.model.SummaryPeriod
+import java.time.DayOfWeek
 import java.time.LocalDate
 
 data class ActiveStudySession(
@@ -77,6 +78,18 @@ data class PlanSettingsDialogState(
     val error: String? = null,
 )
 
+data class PlanEditorDialogState(
+    val editingPlanId: Long,
+    val title: String,
+    val subtitle: String,
+    val hasExamDate: Boolean,
+    val examDate: LocalDate,
+    val defaultDailyTargetMinutes: Int,
+    val selectedDaysOfWeek: Set<DayOfWeek>,
+    val isActive: Boolean,
+    val error: String? = null,
+)
+
 data class SubjectQuestionBreakdown(
     val subjectName: String,
     val accentColorHex: Long,
@@ -87,6 +100,7 @@ data class SubjectQuestionBreakdown(
 
 data class DashboardState(
     val plan: StudyPlan? = null,
+    val plans: List<StudyPlan> = emptyList(),
     val today: LocalDate = LocalDate.now(),
     val selectedDate: LocalDate = LocalDate.now(),
     val weekStartDate: LocalDate = LocalDate.now(),
@@ -108,6 +122,8 @@ data class DashboardState(
     val goalEditorDialog: GoalEditorDialogState? = null,
     val questionLogDialog: QuestionLogDialogState? = null,
     val planSettingsDialog: PlanSettingsDialogState? = null,
+    val showPlansDialog: Boolean = false,
+    val planEditorDialog: PlanEditorDialogState? = null,
 ) {
     val displayedDayGoals: List<StudyGoalWithSubject>
         get() {
@@ -152,10 +168,26 @@ data class DashboardState(
 }
 
 sealed interface DashboardIntent {
+    data object RefreshCurrentDate : DashboardIntent
+    data object JumpToToday : DashboardIntent
     data class SelectDate(val date: LocalDate) : DashboardIntent
     data object PreviousWeek : DashboardIntent
     data object NextWeek : DashboardIntent
     data class AdjustDailyTarget(val deltaMinutes: Int) : DashboardIntent
+
+    data object OpenPlansDialog : DashboardIntent
+    data object DismissPlansDialog : DashboardIntent
+    data class SelectPlan(val planId: Long) : DashboardIntent
+    data class OpenEditPlanDialog(val plan: StudyPlan) : DashboardIntent
+    data class UpdatePlanEditorTitle(val value: String) : DashboardIntent
+    data class UpdatePlanEditorSubtitle(val value: String) : DashboardIntent
+    data class TogglePlanEditorHasExamDate(val enabled: Boolean) : DashboardIntent
+    data class SelectPlanEditorExamDate(val date: LocalDate) : DashboardIntent
+    data class AdjustPlanEditorDailyTarget(val deltaMinutes: Int) : DashboardIntent
+    data class TogglePlanEditorDayOfWeek(val day: DayOfWeek) : DashboardIntent
+    data object SavePlanEditor : DashboardIntent
+    data object DismissPlanEditor : DashboardIntent
+    data class DeletePlan(val planId: Long) : DashboardIntent
 
     data class StartSession(val goalWithSubject: StudyGoalWithSubject) : DashboardIntent
     data object TogglePauseSession : DashboardIntent

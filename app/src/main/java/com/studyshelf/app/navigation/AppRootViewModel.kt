@@ -22,9 +22,9 @@ class AppRootViewModel @Inject constructor(
 ) : ViewModel() {
 
     val startDestination: StateFlow<AppStartDestination> =
-        studyRepository.observePlan()
-            .map { plan ->
-                if (plan != null && plan.onboardingCompleted) {
+        studyRepository.observePlans()
+            .map { plans ->
+                if (plans.any { it.onboardingCompleted }) {
                     AppStartDestination.Dashboard
                 } else {
                     AppStartDestination.Onboarding

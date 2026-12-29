@@ -170,7 +170,7 @@ fun GoalInfoStepContent(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         listOf(30L to "+30 dias", 60L to "+60 dias", 90L to "+90 dias", 180L to "+6 meses").forEach { (days, label) ->
-                            val candidate = LocalDate.now().plusDays(days)
+                            val candidate = state.today.plusDays(days)
                             val isSelected = state.examDate == candidate
                             SelectableChipPill(
                                 label = label,
@@ -213,6 +213,7 @@ fun DailyRoutineStepContent(
             )
         }
 
+        // Daily goal stepper styled like the Dashboard pink card
         Surface(
             color = StudyShelfPalette.TimerCardPink,
             shape = RoundedCornerShape(22.dp),
@@ -568,7 +569,7 @@ fun InitialGoalsStepContent(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                val today = LocalDate.now()
+                val today = state.today
                 val tomorrow = today.plusDays(1)
                 val inTwoDays = today.plusDays(2)
 

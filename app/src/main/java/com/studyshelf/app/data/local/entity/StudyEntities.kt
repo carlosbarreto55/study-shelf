@@ -10,24 +10,54 @@ import com.studyshelf.app.domain.model.GoalStatus
 
 @Entity(tableName = "study_plans")
 data class StudyPlanEntity(
-    @PrimaryKey val id: Long = 1L,
+    @PrimaryKey(autoGenerate = true) val id: Long = 0L,
     val title: String,
     val subtitle: String,
     val examDateEpochDay: Long?,
     val defaultDailyTargetMinutes: Int,
     val studyDaysCsv: String,
     val onboardingCompleted: Boolean,
+    val isActive: Boolean = false,
 )
 
-@Entity(tableName = "daily_target_overrides")
+@Entity(
+    tableName = "daily_target_overrides",
+    primaryKeys = ["planId", "dateEpochDay"],
+    foreignKeys = [
+        ForeignKey(
+            entity = StudyPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["planId"]),
+    ],
+)
 data class DailyTargetOverrideEntity(
-    @PrimaryKey val dateEpochDay: Long,
+    val planId: Long,
+    val dateEpochDay: Long,
     val targetMinutes: Int,
 )
 
-@Entity(tableName = "subjects")
+@Entity(
+    tableName = "subjects",
+    foreignKeys = [
+        ForeignKey(
+            entity = StudyPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [
+        Index(value = ["planId"]),
+    ],
+)
 data class SubjectEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val planId: Long,
     val name: String,
     val cardColorHex: Long,
     val accentColorHex: Long,
@@ -37,6 +67,12 @@ data class SubjectEntity(
     tableName = "study_goals",
     foreignKeys = [
         ForeignKey(
+            entity = StudyPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
             entity = SubjectEntity::class,
             parentColumns = ["id"],
             childColumns = ["subjectId"],
@@ -44,6 +80,7 @@ data class SubjectEntity(
         ),
     ],
     indices = [
+        Index(value = ["planId"]),
         Index(value = ["subjectId"]),
         Index(value = ["scheduledDateEpochDay"]),
         Index(value = ["status"]),
@@ -51,6 +88,7 @@ data class SubjectEntity(
 )
 data class StudyGoalEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val planId: Long,
     val subjectId: Long,
     val goalNumber: Int,
     val title: String,
@@ -73,6 +111,12 @@ data class StudyGoalWithSubjectRelation(
     tableName = "study_sessions",
     foreignKeys = [
         ForeignKey(
+            entity = StudyPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+        ForeignKey(
             entity = StudyGoalEntity::class,
             parentColumns = ["id"],
             childColumns = ["goalId"],
@@ -86,6 +130,7 @@ data class StudyGoalWithSubjectRelation(
         ),
     ],
     indices = [
+        Index(value = ["planId"]),
         Index(value = ["goalId"]),
         Index(value = ["subjectId"]),
         Index(value = ["dateEpochDay"]),
@@ -93,6 +138,7 @@ data class StudyGoalWithSubjectRelation(
 )
 data class StudySessionEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val planId: Long,
     val goalId: Long,
     val subjectId: Long,
     val dateEpochDay: Long,
@@ -102,13 +148,23 @@ data class StudySessionEntity(
 
 @Entity(
     tableName = "question_logs",
+    foreignKeys = [
+        ForeignKey(
+            entity = StudyPlanEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["planId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
     indices = [
+        Index(value = ["planId"]),
         Index(value = ["dateEpochDay"]),
         Index(value = ["subjectId"]),
     ],
 )
 data class QuestionLogEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0L,
+    val planId: Long,
     val subjectId: Long?,
     val goalId: Long?,
     val dateEpochDay: Long,
