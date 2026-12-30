@@ -13,7 +13,8 @@ A tablet-first Android study planner built with **Jetpack Compose**, **Kotlin**,
 - **Session Completion & Pending Carry-Over:** When finishing a session, mark whether you **completed everything** or **left something pending** (with an optional note). Incomplete goals automatically appear in the **"Ficou faltando"** backlog card for quick resumption.
 - **Daily Target Progress Ring:** Displays time studied today, dynamically calculates remaining hours/minutes to reach your daily target, and lets you adjust the target on the fly with `−` / `+` steppers.
 - **Question Tracking:** Log total, correct, and wrong questions either when finishing a study session or directly from the Summary section, with automatic field calculation and live accuracy percentage.
-- **Interactive Canvas Donut Charts:** View **Study Time by Subject** (with ranked legends and percentage bars) and **Questions** (accuracy rate + per-subject breakdown), filterable across **Day**, **Week**, and **Full Plan**.
+- **Multiple Study Plans:** Create, switch between, edit, and delete multiple independent study plans (each with its own subjects, schedule, daily targets, sessions, and analytics).
+- **Interactive Canvas Donut Charts:** View **Study Time & Questions by Subject** (with ranked legends, percentage bars, and per-subject question counts/accuracy) and **Questions** (overall accuracy rate + per-subject breakdown), filterable across **Day**, **Week**, and **Full Plan**.
 - **Fully Customizable Anytime:** Update plan details, exam date, default daily target, and subjects anytime from the Dashboard header.
 
 ---
@@ -60,8 +61,8 @@ app/src/main/java/com/studyshelf/app/
 Want to install StudyShelf without building the project? Download the prebuilt APK from the [latest GitHub Release](https://github.com/carlosbarreto55/study-shelf/releases/latest) and install it with `adb` (requires Android 8.0+ / API 26+):
 
 ```bash
-curl -L -o StudyShelf-v1.0.0.apk https://github.com/carlosbarreto55/study-shelf/releases/latest/download/StudyShelf-v1.0.0.apk
-adb install StudyShelf-v1.0.0.apk
+curl -L -o StudyShelf-v1.1.0.apk https://github.com/carlosbarreto55/study-shelf/releases/latest/download/StudyShelf-v1.1.0.apk
+adb install -r StudyShelf-v1.1.0.apk
 ```
 
 ---
